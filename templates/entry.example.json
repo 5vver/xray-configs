@@ -1,0 +1,67 @@
+{
+  "log": { "loglevel": "warning" },
+  "inbounds": [{
+    "tag": "clients",
+    "listen": "0.0.0.0",
+    "port": 443,
+    "protocol": "vless",
+    "settings": {
+      "users": [{ "id": "REPLACE_WITH_A_UNIQUE_PRIVATE_CLIENT_UUID" }],
+      "decryption": "none",
+      "fallbacks": [{ "dest": "127.0.0.1:8080", "xver": 0 }]
+    },
+    "streamSettings": {
+      "method": "raw",
+      "security": "tls",
+      "tlsSettings": {
+        "alpn": ["http/1.1"],
+        "rejectUnknownSni": true,
+        "certificates": [{
+          "certificateFile": "/etc/xray/tls/fullchain.pem",
+          "keyFile": "/etc/xray/tls/privkey.pem"
+        }]
+      }
+    },
+    "sniffing": {
+      "enabled": true,
+      "destOverride": ["http", "tls", "quic"],
+      "routeOnly": true
+    }
+  }],
+  "outbounds": [
+    {
+      "tag": "deny",
+      "protocol": "freedom",
+      "settings": {
+        "redirect": "127.0.0.1:1",
+        "firewall": [{ "action": "block", "network": "tcp,udp", "delay": 0 }]
+      }
+    },
+    {
+      "tag": "cascade",
+      "protocol": "vless",
+      "settings": {
+        "address": "REPLACE_WITH_EXIT_DOMAIN",
+        "port": 443,
+        "id": "REPLACE_WITH_A_UNIQUE_PRIVATE_RELAY_UUID",
+        "encryption": "none"
+      },
+      "streamSettings": {
+        "method": "raw",
+        "security": "tls",
+        "tlsSettings": { "serverName": "REPLACE_WITH_EXIT_DOMAIN" }
+      }
+    }
+  ],
+  "routing": {
+    "domainStrategy": "IPOnDemand",
+    "rules": [
+      {
+        "domain": ["domain:ru", "domain:su", "domain:xn--p1ai", "geosite:tld-ru", "geosite:category-ru"],
+        "outboundTag": "deny"
+      },
+      { "ip": ["geoip:private", "geoip:ru"], "outboundTag": "deny" },
+      { "inboundTag": ["clients"], "network": "tcp,udp", "outboundTag": "cascade" }
+    ]
+  }
+}

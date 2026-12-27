@@ -1,0 +1,53 @@
+{
+  "log": { "loglevel": "warning" },
+  "inbounds": [{
+    "tag": "from-entry",
+    "listen": "0.0.0.0",
+    "port": 443,
+    "protocol": "vless",
+    "settings": {
+      "users": [{ "id": "REPLACE_WITH_A_UNIQUE_PRIVATE_RELAY_UUID" }],
+      "decryption": "none"
+    },
+    "streamSettings": {
+      "method": "raw",
+      "security": "tls",
+      "tlsSettings": {
+        "certificates": [{
+          "certificateFile": "/etc/xray/tls/fullchain.pem",
+          "keyFile": "/etc/xray/tls/privkey.pem"
+        }]
+      }
+    }
+  }],
+  "outbounds": [
+    {
+      "tag": "deny",
+      "protocol": "freedom",
+      "settings": {
+        "redirect": "127.0.0.1:1",
+        "firewall": [{ "action": "block", "network": "tcp,udp", "delay": 0 }]
+      }
+    },
+    {
+      "tag": "internet",
+      "protocol": "freedom",
+      "settings": {
+        "firewall": [
+          { "action": "block", "ip": ["geoip:ru", "geoip:private"], "delay": 0 }
+        ]
+      }
+    }
+  ],
+  "routing": {
+    "domainStrategy": "IPOnDemand",
+    "rules": [
+      {
+        "domain": ["domain:ru", "domain:su", "domain:xn--p1ai", "geosite:tld-ru", "geosite:category-ru"],
+        "outboundTag": "deny"
+      },
+      { "ip": ["geoip:private", "geoip:ru"], "outboundTag": "deny" },
+      { "inboundTag": ["from-entry"], "network": "tcp,udp", "outboundTag": "internet" }
+    ]
+  }
+}

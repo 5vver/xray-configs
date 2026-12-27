@@ -1,0 +1,20 @@
+#!/bin/sh
+set -eu
+
+# Each host has its own Certbot lineage. Ignore renewals for unrelated sites.
+read -r lineage < /etc/xray/lineage
+[ -n "$lineage" ] && [ "${RENEWED_LINEAGE:-}" = "$lineage" ] || exit 0
+
+dest=/etc/xray/tls
+install -d -o root -g xray -m 0750 "$dest"
+for name in fullchain.pem privkey.pem; do
+    install -o root -g xray -m 0640 "$lineage/$name" "$dest/$name.new"
+done
+for name in fullchain.pem privkey.pem; do
+    mv -f "$dest/$name.new" "$dest/$name"
+done
+
+if systemctl is-active --quiet xray.service; then
+    runuser -u xray -- /usr/local/bin/xray run -test -config /usr/local/etc/xray/config.json
+    systemctl restart xray.service
+fi

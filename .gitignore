@@ -1,0 +1,13 @@
+# Use private copies for real credentials. Only JSON examples belong in Git.
+*.json
+!templates/*.example.json
+.env
+.env.*
+private/
+*.pem
+*.key
+*.p12
+*.pfx
+id_ed25519*
+id_rsa*
+.DS_Store
