@@ -1,0 +1,4 @@
+interface:
+  display_name: "Xray cascade setup"
+  short_description: "Set up and test an Xray entry or exit VPS"
+  default_prompt: "Use $setup-xray-cascade to configure my entry VPS and test it with my existing exit."

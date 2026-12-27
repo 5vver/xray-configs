@@ -4,7 +4,7 @@ Run these commands on the **entry server**. Xray takes port 443. Visitors see th
 
 ## 3.1 Point your domain to this server
 
-- Set the DNS A record to the entry IPv4 address. Turn off CDN proxying.
+- Use only a DNS A record pointing directly to the entry IPv4 address. Turn off CDN proxying.
 - Allow TCP 80 and 443 in the provider firewall. Keep 8080 and 8081 private.
 
 ```sh
@@ -39,7 +39,7 @@ curl -fsS -H "Host: $DOMAIN" http://127.0.0.1:8080/
 # Leave port 443 for Xray.
 sudo certbot certonly --webroot -w /var/www/acme --cert-name "$DOMAIN" -d "$DOMAIN"
 
-# Save this new ID for your device.
+# Skip if you have a client UUID. Use a different ID from the relay UUID.
 xray uuid
 ```
 
@@ -54,7 +54,7 @@ Replace the full text in each field.
 
 | Find                                        | Paste                    |
 | ------------------------------------------- | ------------------------ |
-| `REPLACE_WITH_A_UNIQUE_PRIVATE_CLIENT_UUID` | New client UUID from 3.3 |
+| `REPLACE_WITH_A_UNIQUE_PRIVATE_CLIENT_UUID` | Client UUID from 3.3     |
 | `REPLACE_WITH_A_UNIQUE_PRIVATE_RELAY_UUID`  | Relay UUID from step 2   |
 | `REPLACE_WITH_EXIT_DOMAIN` (twice)          | Exit domain              |
 

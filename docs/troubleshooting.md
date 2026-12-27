@@ -27,13 +27,23 @@ Continue with [step 1.4](ubuntu.md#14-change-the-ssh-port--server-as-your-new-us
 scp -P [RANDOM_PORT] -r templates [USER_NAME]@[VPS_IP]:~/
 ```
 
+## Multiple SSH ports
+
+Before restarting SSH, check where the old port is set.
+
+```sh
+sudo grep -niE '^[[:space:]]*Port[[:space:]]' /etc/ssh/sshd_config /etc/ssh/sshd_config.d/*.conf
+```
+
+Back up the file outside the config directory. Use `sudo vim` to comment out the old `Port` line. Repeat the checks in step 1.4.
+
 ## SSH login fails
 
-Use your first SSH window or the provider console. Reopen TCP 22 in the provider firewall.
+Use your first SSH window or the provider console. Reopen the original `[CURRENT_PORT]` in the provider firewall. Restore any original `Port` line you changed.
 
 ```sh
 # Undo the custom SSH settings.
-sudo ufw allow 22/tcp
+sudo ufw allow [CURRENT_PORT]/tcp
 sudo mv /etc/ssh/sshd_config.d/00-admin.conf /root/
 sudo sshd -t
 ```
@@ -46,7 +56,7 @@ if sudo systemctl is-active --quiet ssh.socket; then sudo systemctl restart ssh.
 sudo systemctl restart ssh.service
 ```
 
-[Retest your chosen login method](ubuntu.md) before closing port 22 again.
+[Retest your chosen login method](ubuntu.md) before closing the original port again.
 
 ## Certificate fails
 

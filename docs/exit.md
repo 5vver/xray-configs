@@ -4,10 +4,12 @@ The exit connects to the internet. The entry uses a private ID called the **rela
 
 ## Already have an exit?
 
-1. Check that it accepts VLESS over TCP with TLS, a valid certificate and an empty flow.
-2. Run `xray uuid` and add that ID to the exit's allowed users. Save it as the **relay UUID**.
-3. Apply the [exit template's blocking rules](../templates/exit.example.json) to this connection. Keep existing users and settings. Test and reload the configuration.
-4. Save the exit domain and port. If this port is dedicated to the entry, allow only the entry's public IP.
+If someone else manages the exit, have them verify the settings below. Leave their server unchanged. Get the domain, port, outbound public IP and relay UUID securely.
+
+1. Check for VLESS over TCP with TLS, a valid certificate, `decryption: none` and an empty flow.
+2. Use a relay UUID already authorized for this entry. If needed, generate one with `xray uuid` in a private terminal and add it to the allowed users.
+3. Check the [exit blocking rules](../templates/exit.example.json). On a shared exit, scope the rules and outbound settings to this relay. Copying the full template would affect other users.
+4. Test any changes before restarting Xray. Limit a dedicated relay port to the entry's outbound IP.
 
 **Skip to** → [3. Set up the entry](entry.md)
 
@@ -15,7 +17,7 @@ The exit connects to the internet. The entry uses a private ID called the **rela
 
 ### 2.1 Open the required ports
 
-Point the exit domain's DNS A record to the exit IPv4 address. In the provider firewall, allow TCP 80 for certificate renewal and TCP 443 **only from the entry's public IP**.
+Use only a DNS A record pointing directly to the exit IPv4 address. These templates listen on IPv4. In the provider firewall, allow TCP 80 for certificate renewal and TCP 443 **only from the entry's public IP**.
 
 **Exit server** — Use the IP the entry connects from. Enter the domain without `https://`.
 
@@ -35,7 +37,7 @@ sudo ufw status numbered
 # Keep port 80 free for Certbot.
 sudo certbot certonly --standalone --cert-name "$DOMAIN" -d "$DOMAIN"
 
-# Save this ID for both servers.
+# Skip if you already have a relay UUID. Save it privately for both servers.
 xray uuid
 ```
 
@@ -48,6 +50,6 @@ install -m 600 ~/templates/exit.example.json ~/xray.json
 vim ~/xray.json
 ```
 
-Replace `REPLACE_WITH_A_UNIQUE_PRIVATE_RELAY_UUID` with the ID you saved. Press **Esc**, type `:wq` and press **Enter**. Leave this terminal open for step 4.
+Replace `REPLACE_WITH_A_UNIQUE_PRIVATE_RELAY_UUID` with the ID you saved. Note the exit's outbound public IP for step 5. Press **Esc**, type `:wq` and press **Enter**. Leave this terminal open for step 4.
 
 **Next** → [3. Set up the entry](entry.md)

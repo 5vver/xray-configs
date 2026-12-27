@@ -14,6 +14,8 @@ The entry server also shows a simple website to visitors. Both servers use VLESS
 
 SSH keys are optional. [Choose a password or an SSH key](docs/ubuntu.md#13-choose-one-login-method) in step 1.3.
 
+For agent-assisted setup, use [the Xray cascade skill](.agents/skills/setup-xray-cascade/SKILL.md).
+
 Already have an exit? Run step 1 on the entry only, then use the existing server option in step 2.
 
 Replace values in `[BRACKETS]` before running a command. Keep real domains, keys and passwords out of [templates](templates/).

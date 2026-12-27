@@ -7,10 +7,10 @@ Start with the **new exit**. Repeat on the **entry**. If your exit was already r
 ```sh
 # Expect this server's domain, then no other output.
 echo "$DOMAIN"
-grep -oE 'REPLACE_WITH_[A-Z_]+' ~/xray.json
+awk '/REPLACE_WITH_/ {print "Fix placeholder on line " NR; exit 1}' ~/xray.json
 ```
 
-If the domain is missing, set `DOMAIN='[THIS_SERVER_DOMAIN]'` again. If any placeholders appear, fix them in `vim ~/xray.json`.
+If the domain is missing, set `DOMAIN='[THIS_SERVER_DOMAIN]'` again. If the check reports a line, edit it in `vim ~/xray.json` and repeat the check.
 
 ## 4.2 Enable automatic certificate renewal
 
@@ -19,7 +19,7 @@ If the domain is missing, set `DOMAIN='[THIS_SERVER_DOMAIN]'` again. If any plac
 sudo install -d -m 755 /etc/xray
 printf '/etc/letsencrypt/live/%s\n' "${DOMAIN:?}" | sudo tee /etc/xray/lineage
 HOOK=/etc/letsencrypt/renewal-hooks/deploy/deploy-xray-cert
-sudo install -m 750 ~/templates/deploy-xray-cert "$HOOK"
+sudo install -D -m 750 ~/templates/deploy-xray-cert "$HOOK"
 sudo env RENEWED_LINEAGE="/etc/letsencrypt/live/$DOMAIN" "$HOOK"
 
 # Test renewal. Keep TCP 80 open.
@@ -38,11 +38,22 @@ sudo -u xray /usr/local/bin/xray run -test -config "$XRAY_DIR/candidate.json"
 Wait for **Configuration OK** before continuing.
 
 ```sh
-sudo mv "${XRAY_DIR:?}/candidate.json" "$XRAY_DIR/config.json"
-sudo systemctl enable --now xray
-sudo systemctl is-active xray
+sudo mv "${XRAY_DIR:?}/candidate.json" "$XRAY_DIR/config.json" &&
+sudo systemctl enable xray && sudo systemctl restart xray && sudo systemctl is-active xray
 ```
 
-Expect **active** on both servers. [If a check fails](troubleshooting.md)
+Expect **active** on each server you configured.
+
+## 4.4 Check the exit from the entry
+
+Run on the **entry**. Use the exit's relay port, usually `443`.
+
+```sh
+EXIT_DOMAIN='[EXIT_DOMAIN]'
+timeout 10 openssl s_client -connect "$EXIT_DOMAIN:[EXIT_PORT]" -servername "$EXIT_DOMAIN" \
+  -verify_hostname "$EXIT_DOMAIN" -verify_return_error -brief </dev/null
+```
+
+Look for **Verification: OK**. [If a check fails](troubleshooting.md)
 
 **Next** → [5. Connect your device](client.md)
