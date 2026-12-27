@@ -1,0 +1,56 @@
+# Troubleshooting
+
+## SSH login fails
+
+Use your first SSH window or the provider console. Reopen TCP 22 in the provider firewall.
+
+```sh
+# Undo the custom SSH settings.
+sudo ufw allow 22/tcp
+sudo mv /etc/ssh/sshd_config.d/00-admin.conf /root/
+sudo sshd -t
+```
+
+If the check passes, apply the old settings.
+
+```sh
+sudo systemctl daemon-reload
+if sudo systemctl is-active --quiet ssh.socket; then sudo systemctl restart ssh.socket; fi
+sudo systemctl restart ssh.service
+```
+
+[Repeat the key login test](ubuntu.md) before closing port 22 again.
+
+## Certificate fails
+
+- Check the domain points to the right server. Remove an incorrect IPv6 record if you only use IPv4.
+- Check TCP 80 is open in both firewalls. Nginx needs it on the entry. Certbot needs it free on the exit.
+- Run `sudo certbot certificates`. The folder containing `fullchain.pem` should match `cat /etc/xray/lineage` after step 4.2.
+
+## Website or connection fails
+
+```sh
+# Both servers
+sudo journalctl -u xray -n 30 --no-pager
+sudo ss -lntp
+sudo ufw status numbered
+
+# Entry only
+sudo nginx -t
+```
+
+- **No website** — Xray should listen on 443. Nginx should listen on 80 and on local ports 8080 and 8081.
+- **Website works, proxy fails** — Check the client UUID on your device and entry. Check the relay UUID on the entry and exit. Allow the entry's outbound IP through the exit firewall.
+- **Exit is offline** — The website still works. Proxy traffic stops until the exit returns.
+
+## Update the block lists
+
+The templates block private IPs, Russian IP ranges and domain lists including `.ru`, `.su` and `.рф`. Lists can be incomplete. Both servers check destinations because they may get different IPs for one name.
+
+```sh
+# On each new server, refresh the lists and check the config.
+sudo bash ~/install-release.sh update-geodata
+sudo -u xray /usr/local/bin/xray run -test -config /usr/local/etc/xray/config.json
+```
+
+After **Configuration OK**, run `sudo systemctl restart xray`. Restarting briefly disconnects clients.

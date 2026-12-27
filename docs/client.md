@@ -1,47 +1,47 @@
-# Connect and verify
+# 5. Connect your device
 
-Use the **client UUID** from the [entry](entry.md). Keep the relay UUID on the two servers. For another device, create a unique client UUID and add a user to the entry's `settings.users`, then validate and restart Xray.
+## 5.1 Add a connection
 
-| Client setting | Value |
+In your app, create a **VLESS** connection. Use the **client UUID** from step 3.3. Keep the relay UUID on the servers.
+
+| Setting | Value |
 | --- | --- |
-| Protocol and transport | VLESS over raw TCP |
-| Address and TLS SNI | Your entry hostname |
-| Port | 443 |
-| TLS | Enabled, verify certificates |
+| Address and SNI | Entry domain |
+| Port | `443` |
+| UUID | Client UUID |
+| Transport | TCP / RAW |
+| TLS | On, verify certificate |
 | ALPN | `http/1.1` |
-| VLESS encryption | `none` (TLS protects each hop) |
+| VLESS encryption | `none` |
 | Flow | Leave empty |
 
-For a local Xray client, run from the repo root on your laptop. In the private copy, replace both occurrences of `REPLACE_WITH_ENTRY_DOMAIN` with the entry hostname and `REPLACE_WITH_A_UNIQUE_PRIVATE_CLIENT_UUID` with your client UUID.
+<details>
+<summary>Using Xray from a terminal instead?</summary>
+
+**Laptop** — Run from the repo folder.
 
 ```sh
 install -m 600 templates/client.example.json ~/xray-client.json
-nano ~/xray-client.json
+# Press i to edit.
+vim ~/xray-client.json
+```
+
+Replace `REPLACE_WITH_ENTRY_DOMAIN` twice and `REPLACE_WITH_A_UNIQUE_PRIVATE_CLIENT_UUID` once. Press **Esc**, type `:wq` and press **Enter**. Then start Xray.
+
+```sh
 xray run -config ~/xray-client.json
 ```
 
-The SOCKS listener is local to your computer. Only applications configured to use it send traffic through the relay. For whole-device routing, configure your client's VPN/TUN mode, DNS and UDP routing.
+Set your browser's SOCKS5 proxy to `127.0.0.1`, port `1080`. Enable DNS through SOCKS. Only apps using this proxy send traffic through Xray.
 
-## Test in a second terminal
+</details>
 
-Enter the same entry hostname, the HTTPS URL of a trusted public IP lookup service and a working HTTPS URL under a blocked suffix such as `.ru`. Use a lookup service outside the blocked ranges.
+## 5.2 Check the result
 
-```sh
-printf 'Entry hostname: '
-read -r ENTRY_DOMAIN
-printf 'IP lookup URL: '
-read -r IP_CHECK_URL
-printf 'Blocked destination URL: '
-read -r BLOCKED_URL
-curl -I --noproxy '*' "http://$ENTRY_DOMAIN/"
-curl -fsS --noproxy '*' "https://$ENTRY_DOMAIN/"
-curl -fsS --noproxy '' --socks5-hostname 127.0.0.1:1080 "$IP_CHECK_URL"
-curl -Iv --max-time 8 --noproxy '' --socks5-hostname 127.0.0.1:1080 "$BLOCKED_URL"
-```
+1. **Disconnect** and open the entry domain in a browser. Expect **Welcome** over HTTPS.
+2. **Connect** and open an IP lookup site. Expect the exit server's public IP.
+3. **Stay connected** and try a working `.ru` site. It should fail.
 
-1. HTTP redirects to HTTPS.
-2. Direct HTTPS returns the public HTML page.
-3. Proxied traffic shows the exit's public IP. Run `curl -fsS "$IP_CHECK_URL"` on the exit with the same URL and compare the results.
-4. The proxied request to the blocked destination fails regardless of the entry hostname. Run these tests with system-wide tunneling off.
+The block applies to destinations. If your entry domain ends in `.ru`, disconnect to view its website.
 
-An incorrect client UUID must fail to fetch through SOCKS. During a maintenance window, confirm loss of the exit breaks relay traffic while the public website remains available. Check `sudo nginx -t` and `sudo journalctl -u xray -n 50 --no-pager` on the relevant server if results differ.
+[Something wrong?](troubleshooting.md)

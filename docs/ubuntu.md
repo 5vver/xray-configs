@@ -1,109 +1,137 @@
-# Prepare a fresh Ubuntu 24.04 VPS
+# 1. Secure SSH and install Xray
 
-Run this once per fresh host. For an existing managed exit, skip to [exit compatibility](exit.md). These instructions assume IPv4, a fresh UFW ruleset and initial SSH on port 22. Replace `VPS_IP` with the current host's address. Stop at any failed check.
+Repeat on each fresh Ubuntu 24.04 server. Replace `[VPS_IP]` and `[USER_NAME]` with the server IP and your chosen username. Remove the brackets.
 
-## Create the administrator
+**Keep the first SSH window open** until the new login works. Have your provider's console ready.
 
-**Laptop** — Enable provider MFA, open the recovery console and verify the host fingerprint there. Keep the original SSH session open until a new connection succeeds. Choose a key passphrase and skip generation if the key already exists.
+## 1.1 Make a key · Laptop
 
 ```sh
+# Run once. Skip if you already use this key.
 ssh-keygen -t ed25519 -a 64 -f ~/.ssh/vps
+
+# Copy the public key line.
 cat ~/.ssh/vps.pub
-ssh root@VPS_IP
+ssh root@[VPS_IP]
 ```
 
-**Initial VPS shell** — For a provider-created `ubuntu` user, log in as that user and run `sudo -i`. Rotate any temporary password with `passwd root` or `passwd ubuntu` as applicable. Leave a locked root password locked. Choose a non-root administrator for this host. Replace `[USER_NAME]`, including the brackets, in the commands below with that username. Give the new account a unique password for sudo. The [SSH template](../templates/domain.conf) is filled in automatically after you test key login.
+Check the server fingerprint in your provider's console. If your provider uses `ubuntu`, log in as that user and run `sudo -i`.
+
+## 1.2 Create your account · Server as root
+
+If you received a temporary password, change it with `passwd root` or `passwd ubuntu`. Leave a locked root account locked.
 
 ```sh
+# Update Ubuntu.
 apt update && apt upgrade -y
-apt install -y sudo ufw unattended-upgrades curl ca-certificates unzip nano less certbot
+apt install -y sudo ufw unattended-upgrades curl ca-certificates unzip vim less certbot
+
+# Choose a password for sudo.
 USER_NAME='[USER_NAME]'
 adduser "$USER_NAME"
 usermod -aG sudo "$USER_NAME"
+
+# In Vim, press i and paste the public key. Press Esc, type :wq and press Enter.
 install -d -m 700 -o "$USER_NAME" -g "$(id -gn "$USER_NAME")" "/home/$USER_NAME/.ssh"
-nano "/home/$USER_NAME/.ssh/authorized_keys"
+vim "/home/$USER_NAME/.ssh/authorized_keys"
 ```
 
-Paste just the laptop's public key line, save and set ownership.
-
 ```sh
+# Let only this user read the key file.
 chown "$USER_NAME:" "/home/$USER_NAME/.ssh/authorized_keys"
 chmod 600 "/home/$USER_NAME/.ssh/authorized_keys"
 ```
 
-**Laptop, new terminal** — From the repository root, copy only the public templates. The following SSH command must authenticate by key.
+## 1.3 Test your key · Laptop, second window
+
+Run from the repository folder.
 
 ```sh
-scp -i ~/.ssh/vps -o IdentitiesOnly=yes -r templates [USER_NAME]@VPS_IP:~/
-ssh -i ~/.ssh/vps -o IdentitiesOnly=yes -o PreferredAuthentications=publickey [USER_NAME]@VPS_IP
+# Copy the templates and sign in with your key.
+scp -i ~/.ssh/vps -r templates [USER_NAME]@[VPS_IP]:~/
+ssh -i ~/.ssh/vps -o IdentitiesOnly=yes -o PreferredAuthentications=publickey [USER_NAME]@[VPS_IP]
 ```
 
-## Restrict SSH
-
-**VPS as `[USER_NAME]`** — Stay in the new user's shell. The commands use the signed-in account for `AllowUsers` and select a random SSH port for this host.
+## 1.4 Change the SSH port · Server as your new user
 
 ```sh
-USER_NAME=$(id -un)
+# Expect your username, then root.
+id -un
 sudo whoami
+
+# Save this number as [RANDOM_PORT] for this server.
 SSH_PORT=$(shuf -i 20000-32000 -n 1)
-printf 'SSH port: %s\n' "$SSH_PORT"
-sudo ss -lntp "sport = :$SSH_PORT"
+echo "$SSH_PORT"
+sudo ss -H -lnt "sport = :$SSH_PORT"
 ```
 
-Confirm `sudo whoami` prints `root`. If the port has a listener, repeat the selection and check. Record the number and allow it over TCP in the provider firewall, preferably from your fixed admin IP. Keep 22 temporarily. Continue in the same shell.
+If the last command shows a listener, pick again. Allow the chosen TCP port in your provider's firewall. Keep port 22 open for now.
 
 ```sh
+# Allow both ports before switching SSH.
 sudo ufw default deny incoming
 sudo ufw default allow outgoing
 sudo ufw allow 22/tcp
 sudo ufw allow "$SSH_PORT/tcp"
 sudo ufw enable
-sed -e "s/\[RANDOM_PORT\]/${SSH_PORT:?}/g" -e "s/\[USER_NAME\]/${USER_NAME:?}/g" ~/templates/domain.conf > ~/00-admin.conf
-cat ~/00-admin.conf
+
+# Fill in the port and current username.
+sed -e "s/\[RANDOM_PORT\]/${SSH_PORT:?}/g" -e "s/\[USER_NAME\]/$(id -un)/g" \
+  ~/templates/domain.conf > ~/00-admin.conf
 sudo install -m 644 ~/00-admin.conf /etc/ssh/sshd_config.d/00-admin.conf
-sudo sshd -t && sudo sshd -T | grep -E '^(port|allowusers|permitrootlogin|authenticationmethods|pubkeyauthentication|passwordauthentication|kbdinteractiveauthentication) '
+
+# Check before restarting.
+sudo sshd -t && sudo sshd -T | grep -E '^(port|allowusers|permitrootlogin|authenticationmethods|passwordauthentication|kbdinteractiveauthentication) '
 ```
 
-Proceed only if the syntax check passes, the recorded number is the only SSH port, only `[USER_NAME]` is allowed, public-key authentication is required, and root, password and keyboard-interactive logins are disabled. Resolve conflicting directives before restarting. Ubuntu 24.04 can use SSH socket activation.
+**Stop on errors.** Check for your port only, your username only, `publickey` authentication and `no` for root, password and keyboard-interactive login.
 
 ```sh
+# Apply the new port on Ubuntu 24.04.
 sudo systemctl daemon-reload
 if sudo systemctl is-active --quiet ssh.socket; then sudo systemctl restart ssh.socket; fi
 sudo systemctl restart ssh.service
-sudo ss -lntp | grep -E ":(22|$SSH_PORT) "
 ```
 
-**Laptop, fresh terminal** — Replace `[USER_NAME]` and `[RANDOM_PORT]` with the chosen username and recorded port. The first command must print `root` after your sudo password. The second must be denied. Reconnect with the third.
+## 1.5 Test the new port · Laptop, fresh window
 
 ```sh
-ssh -t -p [RANDOM_PORT] -i ~/.ssh/vps [USER_NAME]@VPS_IP 'sudo whoami'
-ssh -p [RANDOM_PORT] -i ~/.ssh/vps root@VPS_IP
-ssh -p [RANDOM_PORT] -i ~/.ssh/vps [USER_NAME]@VPS_IP
+# Replace [RANDOM_PORT] with the number you saved.
+ssh -p [RANDOM_PORT] -i ~/.ssh/vps [USER_NAME]@[VPS_IP]
 ```
 
-**VPS** — Remove the temporary 22 rule in both firewalls and check for other OpenSSH rules. Choose Yes for automatic security updates.
+**Server** — Run `sudo whoami`. Continue only if it prints `root`. [Can't connect?](troubleshooting.md#ssh-login-fails)
 
 ```sh
+# Close the old port. Remove it in the provider firewall too.
 sudo ufw delete allow 22/tcp
 sudo ufw status numbered
+# Check that no rule still allows port 22 or OpenSSH.
+
+# Choose Yes for automatic security updates.
 sudo dpkg-reconfigure -plow unattended-upgrades
 ```
 
-**Recovery** — From the console or a surviving session, reopen TCP 22 in the provider firewall and run `sudo ufw allow 22/tcp`. Move the new snippet out with `sudo mv /etc/ssh/sshd_config.d/00-admin.conf /root/`. After `sudo sshd -t` succeeds, repeat the daemon reload and SSH restarts above. Retest before closing the session.
+## 1.6 Install Xray · Server
 
-## Install Xray
-
-Open the official `XTLS/Xray-install` repository on GitHub and copy the raw HTTPS URL for `install-release.sh`. The installer selects the latest stable release. Review the script before running as root. These commands stop the fresh service until the role-specific configuration is ready.
+On GitHub, open `XTLS/Xray-install` → `install-release.sh` → **Raw**. Replace `[RAW_URL]` below with the HTTPS address.
 
 ```sh
+# Download and review the installer. Press q to close.
 cd ~
-read -r -p 'Official installer URL: ' INSTALLER_URL
-curl --proto '=https' --proto-redir '=https' -fsSL "$INSTALLER_URL" -o install-release.sh
+curl -fsSL '[RAW_URL]' -o install-release.sh
 less install-release.sh
-sudo bash install-release.sh install
-sudo systemctl stop xray
-/usr/local/bin/xray version
-systemctl show xray -p User -p Group
 ```
 
-Expect user and group `xray`. Continue with the [exit](exit.md) first, then the [entry](entry.md).
+```sh
+# Install the latest stable version. Start it after setup.
+sudo bash install-release.sh install
+sudo systemctl stop xray
+xray version
+```
+
+These templates were tested with Xray 26.12.22. Older versions can ignore the blocking rules.
+
+Use a separate terminal for each server. Keep both open.
+
+**Next** → [2. Prepare the exit](exit.md)

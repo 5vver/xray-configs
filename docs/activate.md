@@ -1,45 +1,48 @@
-# Activate a fresh Xray server
+# 4. Start Xray
 
-Run on each **fresh** server after completing its [exit](exit.md) or [entry](entry.md) steps. Stay in the same shell so `CERT_HOST` and `CONFIG` still refer to that machine. Check that the host and file match the intended role. Stop if the placeholder check prints anything or a command fails.
+Start with the **new exit**. Repeat on the **entry**. If your exit was already running, do this only on the entry.
+
+## 4.1 Check the domain and config
 
 ```sh
-printf '%s\n' "${CERT_HOST:?Set CERT_HOST first}" "${CONFIG:?Set CONFIG first}"
-grep -Eo 'REPLACE_WITH_[A-Z_]+' "$CONFIG" || true
-sudo certbot certificates
+# Expect this server's domain, then no other output.
+echo "$DOMAIN"
+grep -oE 'REPLACE_WITH_[A-Z_]+' ~/xray.json
 ```
 
-The [deploy hook](../templates/deploy-xray-cert) reads a root-owned file naming this server's certificate directory. Confirm it matches Certbot's certificate path. Only that certificate and key are copied into a directory readable by Xray. Successful renewal restarts an active Xray instance, briefly interrupting connections.
+If the domain is missing, set `DOMAIN='[THIS_SERVER_DOMAIN]'` again. If any placeholders appear, fix them in `vim ~/xray.json`.
+
+## 4.2 Enable automatic certificate renewal
 
 ```sh
-sudo install -d -o root -g root -m 755 /etc/xray
-printf '/etc/letsencrypt/live/%s\n' "$CERT_HOST" | sudo tee /etc/xray/lineage
-sudo install -m 750 ~/templates/deploy-xray-cert /etc/letsencrypt/renewal-hooks/deploy/deploy-xray-cert
-sudo env RENEWED_LINEAGE="/etc/letsencrypt/live/$CERT_HOST" /etc/letsencrypt/renewal-hooks/deploy/deploy-xray-cert
+# Give Xray a private copy of this server's certificate.
+sudo install -d -m 755 /etc/xray
+printf '/etc/letsencrypt/live/%s\n' "${DOMAIN:?}" | sudo tee /etc/xray/lineage
+HOOK=/etc/letsencrypt/renewal-hooks/deploy/deploy-xray-cert
+sudo install -m 750 ~/templates/deploy-xray-cert "$HOOK"
+sudo env RENEWED_LINEAGE="/etc/letsencrypt/live/$DOMAIN" "$HOOK"
+
+# Test renewal. Keep TCP 80 open.
 sudo systemctl enable --now certbot.timer
-sudo certbot renew --dry-run --cert-name "$CERT_HOST"
+sudo certbot renew --dry-run --cert-name "$DOMAIN"
 ```
 
-Validate a candidate under the service account before replacing the active file. Only proceed on `Configuration OK`.
+## 4.3 Test the config before starting
 
 ```sh
-sudo install -o root -g xray -m 640 "$CONFIG" /usr/local/etc/xray/candidate.json
-sudo -u xray /usr/local/bin/xray run -test -config /usr/local/etc/xray/candidate.json
+XRAY_DIR=/usr/local/etc/xray
+sudo install -o root -g xray -m 640 ~/xray.json "$XRAY_DIR/candidate.json"
+sudo -u xray /usr/local/bin/xray run -test -config "$XRAY_DIR/candidate.json"
 ```
 
+Wait for **Configuration OK** before continuing.
+
 ```sh
-sudo mv /usr/local/etc/xray/candidate.json /usr/local/etc/xray/config.json
+sudo mv "${XRAY_DIR:?}/candidate.json" "$XRAY_DIR/config.json"
 sudo systemctl enable --now xray
 sudo systemctl is-active xray
-sudo ss -lntp
-sudo ufw status verbose
 ```
 
-If startup fails, check `sudo journalctl -u xray -n 50 --no-pager`, file permissions and conflicting listeners. Protect or remove the extra private copy after verification. Continue from the exit to the [entry](entry.md), or from the entry to the [client tests](client.md).
+Expect **active** on both servers. [If a check fails](troubleshooting.md)
 
-## Maintenance
-
-Keep Ubuntu and Xray patched. Monitor certificate expiry and `systemctl list-timers certbot.timer`. On each node, use the reviewed installer with `sudo bash ~/install-release.sh update-geodata` to refresh the routing lists. Validate the active config before restarting Xray and repeat the client tests after updates.
-
-```sh
-sudo -u xray /usr/local/bin/xray run -test -config /usr/local/etc/xray/config.json && sudo systemctl restart xray
-```
+**Next** → [5. Connect your device](client.md)
