@@ -1,5 +1,32 @@
 # Troubleshooting
 
+## Password login is disabled
+
+If step 1.3A fails before you can copy the templates, use your provider's console or your open root session.
+
+```sh
+# Switch to the account you created.
+su - [USER_NAME]
+```
+
+```sh
+# Copy the password template by hand.
+mkdir -p ~/templates
+vim ~/templates/ssh-password.conf
+```
+
+Press `i`, paste the entire [password template](../templates/ssh-password.conf), then press **Esc**, type `:wq` and press **Enter**. Keep the placeholders unchanged.
+
+```sh
+SSH_TEMPLATE=ssh-password.conf
+```
+
+Continue with [step 1.4](ubuntu.md#14-change-the-ssh-port--server-as-your-new-user). Once the new login works, copy the remaining files from your laptop using the new port.
+
+```sh
+scp -P [RANDOM_PORT] -r templates [USER_NAME]@[VPS_IP]:~/
+```
+
 ## SSH login fails
 
 Use your first SSH window or the provider console. Reopen TCP 22 in the provider firewall.
@@ -19,7 +46,7 @@ if sudo systemctl is-active --quiet ssh.socket; then sudo systemctl restart ssh.
 sudo systemctl restart ssh.service
 ```
 
-[Repeat the key login test](ubuntu.md) before closing port 22 again.
+[Retest your chosen login method](ubuntu.md) before closing port 22 again.
 
 ## Certificate fails
 

@@ -4,18 +4,13 @@ Repeat on each fresh Ubuntu 24.04 server. Replace `[VPS_IP]` and `[USER_NAME]` w
 
 **Keep the first SSH window open** until the new login works. Have your provider's console ready.
 
-## 1.1 Make a key · Laptop
+## 1.1 Sign in · Laptop
 
 ```sh
-# Run once. Skip if you already use this key.
-ssh-keygen -t ed25519 -a 64 -f ~/.ssh/vps
-
-# Copy the public key line.
-cat ~/.ssh/vps.pub
 ssh root@[VPS_IP]
 ```
 
-Check the server fingerprint in your provider's console. If your provider uses `ubuntu`, log in as that user and run `sudo -i`.
+Check the fingerprint in your provider's console. If your provider uses `ubuntu`, sign in as that user and run `sudo -i`. If you have no SSH key and password login is disabled, use the provider's console.
 
 ## 1.2 Create your account · Server as root
 
@@ -26,31 +21,73 @@ If you received a temporary password, change it with `passwd root` or `passwd ub
 apt update && apt upgrade -y
 apt install -y sudo ufw unattended-upgrades curl ca-certificates unzip vim less certbot
 
-# Choose a password for sudo.
+# Choose a long, unique password for your account.
 USER_NAME='[USER_NAME]'
 adduser "$USER_NAME"
 usermod -aG sudo "$USER_NAME"
+```
 
-# In Vim, press i and paste the public key. Press Esc, type :wq and press Enter.
+## 1.3 Choose one login method
+
+Run laptop commands from the repository folder in a second window.
+
+### A. Password · No SSH key needed
+
+**Laptop** — Enter the account password from step 1.2 when prompted.
+
+```sh
+scp -o PubkeyAuthentication=no -r templates [USER_NAME]@[VPS_IP]:~/
+ssh -o PubkeyAuthentication=no [USER_NAME]@[VPS_IP]
+```
+
+**Server as your new user** — Select the password template, then go to step 1.4.
+
+```sh
+SSH_TEMPLATE=ssh-password.conf
+```
+
+[Password login disabled?](troubleshooting.md#password-login-is-disabled)
+
+<details>
+<summary>B. SSH key · Optional, recommended</summary>
+
+**Laptop**
+
+```sh
+# Skip key generation if this key already exists.
+ssh-keygen -t ed25519 -a 64 -f ~/.ssh/vps
+
+# Copy the public key line.
+cat ~/.ssh/vps.pub
+```
+
+**Server as root** — Use the window from step 1.2.
+
+```sh
 install -d -m 700 -o "$USER_NAME" -g "$(id -gn "$USER_NAME")" "/home/$USER_NAME/.ssh"
+# Press i, paste the public key, then press Esc, type :wq and press Enter.
 vim "/home/$USER_NAME/.ssh/authorized_keys"
 ```
 
 ```sh
-# Let only this user read the key file.
 chown "$USER_NAME:" "/home/$USER_NAME/.ssh/authorized_keys"
 chmod 600 "/home/$USER_NAME/.ssh/authorized_keys"
 ```
 
-## 1.3 Test your key · Laptop, second window
-
-Run from the repository folder.
+**Laptop** — Test the key before disabling password login.
 
 ```sh
-# Copy the templates and sign in with your key.
 scp -i ~/.ssh/vps -r templates [USER_NAME]@[VPS_IP]:~/
 ssh -i ~/.ssh/vps -o IdentitiesOnly=yes -o PreferredAuthentications=publickey [USER_NAME]@[VPS_IP]
 ```
+
+**Server as your new user** — Select the key-only template.
+
+```sh
+SSH_TEMPLATE=domain.conf
+```
+
+</details>
 
 ## 1.4 Change the SSH port · Server as your new user
 
@@ -65,7 +102,7 @@ echo "$SSH_PORT"
 sudo ss -H -lnt "sport = :$SSH_PORT"
 ```
 
-If the last command shows a listener, pick again. Allow the chosen TCP port in your provider's firewall. Keep port 22 open for now.
+If the last command shows a listener, pick again. Allow the chosen TCP port in your provider's firewall. If your IP is fixed, allow only that IP. Keep port 22 open for now.
 
 ```sh
 # Allow both ports before switching SSH.
@@ -77,14 +114,19 @@ sudo ufw enable
 
 # Fill in the port and current username.
 sed -e "s/\[RANDOM_PORT\]/${SSH_PORT:?}/g" -e "s/\[USER_NAME\]/$(id -un)/g" \
-  ~/templates/domain.conf > ~/00-admin.conf
+  "$HOME/templates/${SSH_TEMPLATE:?}" > ~/00-admin.conf
 sudo install -m 644 ~/00-admin.conf /etc/ssh/sshd_config.d/00-admin.conf
 
 # Check before restarting.
-sudo sshd -t && sudo sshd -T | grep -E '^(port|allowusers|permitrootlogin|authenticationmethods|passwordauthentication|kbdinteractiveauthentication) '
+sudo sshd -t && sudo sshd -T | grep -Ei '^(port|allowusers|permitrootlogin|authenticationmethods|passwordauthentication|kbdinteractiveauthentication) '
 ```
 
-**Stop on errors.** Check for your port only, your username only, `publickey` authentication and `no` for root, password and keyboard-interactive login.
+**Stop on errors.** Check that only your port and username appear and `permitrootlogin` is `no`.
+
+| Login | `authenticationmethods` | `passwordauthentication` |
+| --- | --- | --- |
+| A. Password | `password` | `yes` |
+| B. SSH key | `publickey` | `no` |
 
 ```sh
 # Apply the new port on Ubuntu 24.04.
@@ -95,9 +137,16 @@ sudo systemctl restart ssh.service
 
 ## 1.5 Test the new port · Laptop, fresh window
 
+Replace `[RANDOM_PORT]` with the number you saved. Run only the command for your login method.
+
 ```sh
-# Replace [RANDOM_PORT] with the number you saved.
-ssh -p [RANDOM_PORT] -i ~/.ssh/vps [USER_NAME]@[VPS_IP]
+# A. Password
+ssh -p [RANDOM_PORT] -o PubkeyAuthentication=no [USER_NAME]@[VPS_IP]
+```
+
+```sh
+# B. SSH key
+ssh -p [RANDOM_PORT] -i ~/.ssh/vps -o PreferredAuthentications=publickey [USER_NAME]@[VPS_IP]
 ```
 
 **Server** — Run `sudo whoami`. Continue only if it prints `root`. [Can't connect?](troubleshooting.md#ssh-login-fails)
