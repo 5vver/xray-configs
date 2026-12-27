@@ -8,7 +8,7 @@ Generate a dedicated **relay UUID** with `xray uuid` and add it to the inbound's
 
 ## Fresh dedicated exit
 
-Complete [Ubuntu setup](ubuntu.md) on the exit first. Run these commands there as `deploy`. Set the exit's DNS A record directly to this server and check for stale AAAA records. Enter the exit hostname without a scheme or port. Use the entry's actual outbound IPv4 address, which may differ from its public inbound IP.
+Complete [Ubuntu setup](ubuntu.md) on the exit first. Run these commands there as `[USER_NAME]`. Set the exit's DNS A record directly to this server and check for stale AAAA records. Enter the exit hostname without a scheme or port. Use the entry's actual outbound IPv4 address, which may differ from its public inbound IP.
 
 ```sh
 read -r -p 'Exit hostname: ' EXIT_DOMAIN

@@ -1,6 +1,6 @@
 # Entry server
 
-Complete [Ubuntu setup](ubuntu.md) on the entry and prepare the [exit](exit.md). Run these commands as `deploy` on the entry. The entry hostname’s DNS A record must point directly to its public IPv4 address with CDN proxying disabled. Remove a stale AAAA record or configure IPv6 listeners and firewall rules first.
+Complete [Ubuntu setup](ubuntu.md) on the entry and prepare the [exit](exit.md). Run these commands as `[USER_NAME]` on the entry. The entry hostname’s DNS A record must point directly to its public IPv4 address with CDN proxying disabled. Remove a stale AAAA record or configure IPv6 listeners and firewall rules first.
 
 ## Start the website
 

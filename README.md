@@ -25,6 +25,7 @@ Keep [the templates](templates/) free of secrets. Edit private copies outside th
 
 | Placeholder | Private copies that need it |
 | --- | --- |
+| `[USER_NAME]` | Non-root administrator for this host. Use the same name for SSH, SCP and `AllowUsers`. |
 | `[RANDOM_PORT]` | [SSH template](templates/domain.conf), both firewalls and laptop SSH commands. Pick once per host. |
 | `REPLACE_WITH_A_UNIQUE_PRIVATE_CLIENT_UUID` | [Entry](templates/entry.example.json) inbound and [client](templates/client.example.json) outbound |
 | `REPLACE_WITH_A_UNIQUE_PRIVATE_RELAY_UUID` | Entry outbound and [exit](templates/exit.example.json) inbound only |

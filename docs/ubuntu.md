@@ -12,36 +12,38 @@ cat ~/.ssh/vps.pub
 ssh root@VPS_IP
 ```
 
-**Initial VPS shell** — For a provider-created `ubuntu` user, log in as that user and run `sudo -i`. Rotate any temporary password with `passwd root` or `passwd ubuntu` as applicable. Leave a locked root password locked. Give `deploy` a unique sudo password. If using another administrator, substitute the name throughout, including in [AllowUsers](../templates/domain.conf).
+**Initial VPS shell** — For a provider-created `ubuntu` user, log in as that user and run `sudo -i`. Rotate any temporary password with `passwd root` or `passwd ubuntu` as applicable. Leave a locked root password locked. Choose a non-root administrator for this host. Replace `[USER_NAME]`, including the brackets, in the commands below with that username. Give the new account a unique password for sudo. The [SSH template](../templates/domain.conf) is filled in automatically after you test key login.
 
 ```sh
 apt update && apt upgrade -y
 apt install -y sudo ufw unattended-upgrades curl ca-certificates unzip nano less certbot
-adduser deploy
-usermod -aG sudo deploy
-install -d -m 700 -o deploy -g deploy /home/deploy/.ssh
-nano /home/deploy/.ssh/authorized_keys
+USER_NAME='[USER_NAME]'
+adduser "$USER_NAME"
+usermod -aG sudo "$USER_NAME"
+install -d -m 700 -o "$USER_NAME" -g "$(id -gn "$USER_NAME")" "/home/$USER_NAME/.ssh"
+nano "/home/$USER_NAME/.ssh/authorized_keys"
 ```
 
 Paste just the laptop's public key line, save and set ownership.
 
 ```sh
-chown deploy:deploy /home/deploy/.ssh/authorized_keys
-chmod 600 /home/deploy/.ssh/authorized_keys
+chown "$USER_NAME:" "/home/$USER_NAME/.ssh/authorized_keys"
+chmod 600 "/home/$USER_NAME/.ssh/authorized_keys"
 ```
 
 **Laptop, new terminal** — From the repository root, copy only the public templates. The following SSH command must authenticate by key.
 
 ```sh
-scp -i ~/.ssh/vps -o IdentitiesOnly=yes -r templates deploy@VPS_IP:~/
-ssh -i ~/.ssh/vps -o IdentitiesOnly=yes -o PreferredAuthentications=publickey deploy@VPS_IP
+scp -i ~/.ssh/vps -o IdentitiesOnly=yes -r templates [USER_NAME]@VPS_IP:~/
+ssh -i ~/.ssh/vps -o IdentitiesOnly=yes -o PreferredAuthentications=publickey [USER_NAME]@VPS_IP
 ```
 
 ## Restrict SSH
 
-**VPS as deploy** — Pick one random port per host. The commands below replace `[RANDOM_PORT]` in the SSH template with that number.
+**VPS as `[USER_NAME]`** — Stay in the new user's shell. The commands use the signed-in account for `AllowUsers` and select a random SSH port for this host.
 
 ```sh
+USER_NAME=$(id -un)
 sudo whoami
 SSH_PORT=$(shuf -i 20000-32000 -n 1)
 printf 'SSH port: %s\n' "$SSH_PORT"
@@ -56,13 +58,13 @@ sudo ufw default allow outgoing
 sudo ufw allow 22/tcp
 sudo ufw allow "$SSH_PORT/tcp"
 sudo ufw enable
-sed "s/\[RANDOM_PORT\]/${SSH_PORT:?}/g" ~/templates/domain.conf > ~/00-admin.conf
+sed -e "s/\[RANDOM_PORT\]/${SSH_PORT:?}/g" -e "s/\[USER_NAME\]/${USER_NAME:?}/g" ~/templates/domain.conf > ~/00-admin.conf
 cat ~/00-admin.conf
 sudo install -m 644 ~/00-admin.conf /etc/ssh/sshd_config.d/00-admin.conf
 sudo sshd -t && sudo sshd -T | grep -E '^(port|allowusers|permitrootlogin|authenticationmethods|pubkeyauthentication|passwordauthentication|kbdinteractiveauthentication) '
 ```
 
-Proceed only if the syntax check passes, the recorded number is the only SSH port, only `deploy` is allowed, public-key authentication is required, and root, password and keyboard-interactive logins are disabled. Resolve conflicting directives before restarting. Ubuntu 24.04 can use SSH socket activation.
+Proceed only if the syntax check passes, the recorded number is the only SSH port, only `[USER_NAME]` is allowed, public-key authentication is required, and root, password and keyboard-interactive logins are disabled. Resolve conflicting directives before restarting. Ubuntu 24.04 can use SSH socket activation.
 
 ```sh
 sudo systemctl daemon-reload
@@ -71,12 +73,12 @@ sudo systemctl restart ssh.service
 sudo ss -lntp | grep -E ":(22|$SSH_PORT) "
 ```
 
-**Laptop, fresh terminal** — Replace `[RANDOM_PORT]` (including brackets) with the recorded number. The first command must print `root` after your sudo password. The second must be denied. Reconnect with the third.
+**Laptop, fresh terminal** — Replace `[USER_NAME]` and `[RANDOM_PORT]` with the chosen username and recorded port. The first command must print `root` after your sudo password. The second must be denied. Reconnect with the third.
 
 ```sh
-ssh -t -p [RANDOM_PORT] -i ~/.ssh/vps deploy@VPS_IP 'sudo whoami'
+ssh -t -p [RANDOM_PORT] -i ~/.ssh/vps [USER_NAME]@VPS_IP 'sudo whoami'
 ssh -p [RANDOM_PORT] -i ~/.ssh/vps root@VPS_IP
-ssh -p [RANDOM_PORT] -i ~/.ssh/vps deploy@VPS_IP
+ssh -p [RANDOM_PORT] -i ~/.ssh/vps [USER_NAME]@VPS_IP
 ```
 
 **VPS** — Remove the temporary 22 rule in both firewalls and check for other OpenSSH rules. Choose Yes for automatic security updates.
