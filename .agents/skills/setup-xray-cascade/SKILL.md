@@ -24,13 +24,19 @@ Follow the [xray-configs guide](https://github.com/5vver/xray-configs#readme). U
 
 On failure, use `docs/troubleshooting.md`. Restore access first. If permissions block you, give the user the host, exact command or console setting and expected result. Recheck before continuing.
 
+## Install the entry website
+
+In step 3.2 of `docs/entry.md`, use this checkout's `templates/index.html`. It is a standalone movie catalog with local demo dialogs. In the deployed copy, replace every occurrence of `Framebay` with the supplied site domain (normally the entry hostname). Use the bare hostname without a scheme, port or path. If no domain is supplied for the page, keep `Framebay`. The real entry domain is still required for Nginx and TLS.
+
+Install the rendered file at `/var/www/site/index.html`. Verify the page title through Nginx on 127.0.0.1:8080 with the entry Host header. Leave the repository template unchanged.
+
 ## Test from the client
 
 Follow `docs/client.md` with TLS verification and short timeouts.
 
 | Test                                                                     | Expected result                                                 |
 | ------------------------------------------------------------------------ | --------------------------------------------------------------- |
-| Direct HTTPS to the entry domain                                         | Nginx fallback returns HTTP 200 and `Welcome`                   |
+| Direct HTTPS to the entry domain                                         | HTTP 200 with the expected site name and movie catalog          |
 | Valid client UUID, IP lookup through SOCKS5 with remote DNS              | Exit public IP                                                  |
 | Same lookup with a fresh, unregistered UUID                              | No tunnel. Nginx may close the fallback connection without HTML |
 | Valid UUID, reachable `.ru` site and a reachable IP listed in `geoip:ru` | Both blocked, no destination content                            |

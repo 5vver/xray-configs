@@ -1,12 +1,531 @@
 <!doctype html>
 <html lang="en">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Welcome</title>
-<style>
-  body { margin:0; display:grid; min-height:100svh; place-items:center;
-         background:linear-gradient(145deg,#edf6fd,#b1cce8); color:#102d52 }
-  h1 { font:italic 400 clamp(4rem,12vw,10rem)/1 Georgia,serif; letter-spacing:-.06em }
-</style>
-<h1>Welcome</h1>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src https://images.justwatch.com; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+  <title>Framebay — Movies</title>
+  <style>
+    :root {
+      --base: #0c0d10;
+      --accent: #ff6137;
+      --muted: #aaabb4;
+      --gutter: max(5vw, (100vw - 1640px) / 2);
+      --gap: clamp(14px, 1.4vw, 26px);
+      --cols: 6;
+      background: var(--base);
+      color: #fff;
+      font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+    }
+    * { box-sizing: border-box }
+    body, h1, h2, p { margin: 0 }
+    body:has(dialog[open]) { overflow: hidden }
+    a, button, input, select {
+      color: inherit;
+      font: inherit;
+      text-decoration: none;
+      border: 0;
+      background: none;
+      padding: 0;
+      min-width: 0;
+    }
+    a, button, select { cursor: pointer }
+    :focus-visible { outline: 2px solid white; outline-offset: 3px }
+    [hidden] { display: none !important }
+    svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8;
+          stroke-linejoin: round; stroke-linecap: round; flex-shrink: 0 }
+    .row { display: flex; align-items: center; gap: 12px }
+    .round { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50% }
+    .round:hover, .secondary:hover { background: #ffffff30 }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+           border-radius: 9px; font-size: 16px; font-weight: 600; height: 50px; padding: 0 24px }
+    .primary { background: #f9562c }
+    .primary:hover { background: #ff7046 }
+    .secondary, .save { background: #ffffff1a; border: 1px solid #ffffff38; backdrop-filter: blur(12px) }
+    .save { width: 50px; height: 50px }
+    .save[aria-pressed=true] svg { fill: currentColor }
+    .save[aria-pressed=true] { color: var(--accent) }
+    header { position: absolute; inset: 0 0 auto; z-index: 1; height: 88px;
+             padding: 0 var(--gutter); font-size: 15px; font-weight: 550 }
+    .brand { gap: 9px; font-size: 27px; font-weight: 750; letter-spacing: -1.2px; min-width: 0 }
+    .brand span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+    .brand svg { width: 36px; height: 36px; stroke: none; fill: var(--accent) }
+    nav { margin-left: clamp(20px, 3.5vw, 68px); flex-shrink: 0 }
+    nav.row { gap: clamp(16px, 2.4vw, 44px) }
+    nav a { position: relative; color: #d3d3d6; padding: 10px 0 }
+    nav a[aria-current], nav a:hover { color: white }
+    nav a[aria-current]::after { content: ''; position: absolute; bottom: 1px; left: 0; right: 0;
+                                height: 3px; border-radius: 3px; background: var(--accent) }
+    .account { margin-left: auto; gap: 24px; flex-shrink: 0 }
+    .account .btn { height: 40px; font-size: inherit; padding: 0 20px }
+    .account .round svg { width: 23px; height: 23px }
+    .account button:first-of-type:hover, .link:hover { color: var(--accent) }
+    #hero {
+      min-height: clamp(560px, 43vw, 780px);
+      position: relative;
+      isolation: isolate;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      padding: 120px var(--gutter) 54px;
+      background: radial-gradient(ellipse at 70% 40%, #855336, var(--base) 65%);
+    }
+    #backdrop { position: absolute; z-index: -2; left: 17%; top: 0; width: 101%; height: 100%;
+                object-fit: cover; object-position: 50% 35% }
+    #hero::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background: linear-gradient(0deg, var(--base), transparent 31%),
+                  linear-gradient(180deg, #090a0ed9, transparent 32%),
+                  linear-gradient(90deg, var(--base) 17%, #0c0d10d9 28%, #0c0d1099 44%, transparent 68%);
+    }
+    #feature { width: min(41vw, 570px) }
+    h1 { font-size: clamp(48px, 5vw, 90px); line-height: 1; letter-spacing: -.05em; text-wrap: balance }
+    .dune { width: min(30vw, 448px); color: #fff7e6; text-align: center; padding-bottom: 4px }
+    .dune svg { width: 100%; height: auto; display: block; stroke-width: 4; stroke-linecap: butt }
+    .dune small { display: block; font-size: clamp(13px, 1.2vw, 18px); font-weight: 500;
+                  letter-spacing: .68em; text-indent: .68em; margin-top: 15px }
+    .meta { gap: 12px; font-size: 15px; font-weight: 500; color: #eee; margin: 26px 0 14px; flex-wrap: wrap }
+    .rating { gap: 5px; font-weight: 650; color: white }
+    .rating svg { height: 17px; width: 17px; fill: #ffc14d; stroke: none }
+    .dot { width: 4px; height: 4px; background: #a4a4ab; border-radius: 50% }
+    .badge { font-size: 12px; border: 1px solid #ffffff70; border-radius: 4px; padding: 0 5px }
+    .synopsis { color: #d5d5da; font-size: clamp(16px, 1.22vw, 20px); line-height: 1.56;
+                max-width: 47ch; text-wrap: pretty }
+    .actions { margin-top: 28px }
+    #slides { position: absolute; bottom: 56px; right: var(--gutter); gap: 10px }
+    #slides button { position: relative; width: clamp(72px, 7vw, 122px); aspect-ratio: 1.65;
+                     border-radius: 7px; background: #28292e; opacity: .77 }
+    #slides img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit }
+    #slides button:hover, #slides [aria-current] { opacity: 1 }
+    #slides [aria-current] { outline: 2px solid var(--accent); outline-offset: 2px }
+    #catalog { padding: 22px var(--gutter) 0; min-height: 64vh }
+    #catalog.browse { padding-top: 126px; min-height: 90vh }
+    .section-head { justify-content: space-between; margin-bottom: 18px }
+    h2 { font-size: clamp(24px, 1.85vw, 34px); letter-spacing: -.035em; line-height: 1.2 }
+    .arrows { gap: 8px }
+    .arrows .round, .close { border: 1px solid #ffffff30; width: 36px; height: 36px }
+    .arrows .round:disabled { opacity: .36; cursor: default; background: none }
+    .prev svg { transform: rotate(180deg) }
+    .shelf { margin-bottom: 42px }
+    .grid { display: grid; gap: 24px var(--gap); grid-template-columns: repeat(var(--cols), minmax(0, 1fr)) }
+    .rail { display: flex; overflow: auto; scroll-snap-type: x mandatory; scroll-padding: 4px;
+            scrollbar-width: none; padding: 4px; margin: -4px }
+    .rail::-webkit-scrollbar { display: none }
+    .card { position: relative; scroll-snap-align: start; flex: 0 0 calc((100% + var(--gap)) / var(--cols) - var(--gap)) }
+    .card > button:first-child { width: 100%; text-align: left; display: block; border-radius: 11px }
+    .poster { display: grid; place-items: center; text-align: center; overflow: hidden; position: relative;
+              width: 100%; aspect-ratio: .7; border-radius: 11px; background: linear-gradient(140deg, #32343f, #191a1e) }
+    .poster img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .3s }
+    .card:hover img { transform: scale(1.045) }
+    .card strong { display: block; margin-top: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+    .card small { color: var(--muted); font-size: 14px; gap: 9px; margin-top: 3px }
+    .card .rating { font-size: 13px; font-weight: 500; margin-left: auto }
+    .card .rating svg { width: 14px; height: 14px }
+    .card .save { position: absolute; top: 10px; right: 10px; width: 36px; height: 36px; background: #09090bc9 }
+    @media (hover: hover) {
+      .card:not(:hover,:focus-within) .save[aria-pressed=false] { opacity: 0 }
+    }
+    input, select { background: #ffffff0d; padding: 12px 15px; border: 1px solid #ffffff2a; border-radius: 8px }
+    option { background: var(--base) }
+    input { display: block; width: 100%; margin-top: 8px }
+    #query { margin: 0 0 26px }
+    .empty { color: var(--muted); padding: 4vh 0 }
+    footer { border-top: 1px solid #ffffff16; margin: 48px var(--gutter) 0; padding: 24px 0 36px;
+             color: var(--muted); font-size: 14px; justify-content: space-between; overflow-wrap: anywhere }
+    dialog { position: fixed; width: min(430px, 92vw); max-height: 90svh; border: 1px solid #ffffff20;
+             border-radius: 18px; padding: 32px; color: inherit; background: #191a20; box-shadow: 0 14px 80px #0009 }
+    dialog::backdrop { background: #05060bd9; backdrop-filter: blur(7px) }
+    .close { position: absolute; right: 16px; top: 16px; background: #101015cc }
+    dialog h2 { padding-right: 28px; overflow-wrap: anywhere }
+    dialog p, label { display: block; color: #c4c5cc; margin-top: 16px; font-size: 15px; overflow-wrap: anywhere }
+    dialog .primary { width: 100%; margin-top: 24px }
+    .switch { text-align: center; font-size: 14px }
+    .link { font-weight: 650; color: #ff825e }
+    .profile { margin-top: 24px; padding: 14px; border: 1px solid #ffffff20; border-radius: 9px }
+    #details { width: min(710px, 92vw) }
+    .detail { display: grid; grid-template-columns: 35% 1fr; gap: 26px; align-items: center }
+    .detail .meta { margin-top: 14px; font-size: 14px; gap: 8px }
+    .detail .primary { margin: 0; width: auto }
+    @media (max-width: 1120px) {
+      :root { --cols: 5 }
+      #feature { width: 48vw }
+      #slides { bottom: 40px }
+      .dune { width: 34vw }
+      .account { gap: 14px }
+      .card small { font-size: 13px; gap: 6px }
+    }
+    @media (max-width: 900px) {
+      :root { --cols: 4 }
+      #hero { padding: 144px var(--gutter) 100px }
+      #slides { left: var(--gutter); bottom: 24px }
+      #feature { width: 56vw }
+      .meta { gap: 9px; font-size: 14px }
+      .btn { padding: 0 18px }
+      nav.row { margin-left: 10px }
+      .account { gap: 10px }
+      .brand { font-size: 23px }
+      .brand svg { width: 30px }
+    }
+    @media (max-width: 760px) {
+      :root { --cols: 3 }
+      header { height: 66px; font-size: 14px }
+      nav.row { position: absolute; top: 60px; left: var(--gutter); margin: 0; gap: 26px }
+      .account .btn { padding: 0 13px; height: 36px }
+      .account { gap: 13px }
+      .account .round { width: 32px }
+      .brand { gap: 5px; font-size: 22px }
+      #hero { min-height: 630px; align-items: end; padding: 300px var(--gutter) 98px }
+      #hero::before { background: linear-gradient(#090a0ef5, #090a0e91 17%, transparent 32%, #0c0d10dd 57%, var(--base) 79%) }
+      #backdrop { width: 100%; height: 68%; left: 0; top: 0; object-position: center }
+      #feature { width: 100% }
+      .dune { width: min(70vw, 330px) }
+      .dune small { font-size: 11px; margin-top: 10px }
+      .meta { margin: 18px 0 10px; font-size: 13px; gap: 8px }
+      .synopsis { font-size: 15px; line-height: 1.45 }
+      .actions { gap: 9px; margin-top: 22px }
+      .btn { height: 46px; gap: 7px; font-size: 15px; padding: 0 15px }
+      .save { height: 46px; width: 46px }
+      #slides { justify-content: center; bottom: 26px }
+      #slides button { width: min(19vw, 78px) }
+      #catalog { padding-top: 14px }
+      .detail { display: block }
+      .detail .poster { display: none }
+      dialog { padding: 26px }
+    }
+    @media (max-width: 580px) {
+      :root { --cols: 2 }
+      .account .round { position: absolute; top: 60px; right: var(--gutter); height: 40px }
+      .account .round svg { width: 20px; height: 20px }
+      .rail .card { flex-basis: 43% }
+      .card strong { font-size: 15px }
+      .card small { font-size: 12px }
+      .section-head { margin-bottom: 13px }
+      .arrows .round { width: 32px; height: 32px }
+      .shelf { margin-bottom: 28px }
+      select { font-size: 14px; padding: 10px }
+      footer { font-size: 12px }
+    }
+    @media (max-width: 390px) {
+      .btn { padding: 0 11px; font-size: 14px }
+      .brand { font-size: 19px }
+      .brand svg { width: 25px }
+      .account { gap: 8px }
+      .meta { gap: 6px; font-size: 12px }
+      .card .dot, .card .genre { display: none }
+    }
+    @media (max-width: 350px) {
+      .actions .btn { padding: 0 9px; gap: 5px }
+      .actions .btn svg { width: 17px }
+      .actions .save { width: 42px; height: 42px }
+      .meta .badge { display: none }
+    }
+    @media (prefers-reduced-motion: reduce) { .poster img { transition: none } }
+  </style>
+</head>
+<body id="home">
+  <svg width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true">
+    <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M5 4a1.7 1.7 0 0 1 2.6-1.45l13 8a1.7 1.7 0 0 1 0 2.9l-13 8A1.7 1.7 0 0 1 5 20Z"/></symbol>
+    <symbol id="bookmark" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16l-7-5-7 5Z"/></symbol>
+    <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v5m0-9v.3"/></symbol>
+    <symbol id="star" viewBox="0 0 24 24"><path d="m12 1 3.4 7 7.6 1.1-5.5 5.4 1.3 7.5-6.8-3.6L5.2 22l1.3-7.5L1 9.1 8.6 8Z"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  </svg>
+  <header class="row">
+    <a class="brand row" href="#home">
+      <svg viewBox="0 0 36 36" aria-hidden="true">
+        <path d="M2 5Q2 1 6 3l8 4.5-6 3.6v13.8l6 3.6L6 33Q2 35 2 31Z"/>
+        <path d="M12 12.5 20 8l13 7.5q3.5 2.5 0 5L12 32.5V26l14-8-8-4.5v5L12 22Z"/>
+      </svg><span>Framebay</span>
+    </a>
+    <nav class="row" aria-label="Main">
+      <a href="#home">Home</a><a href="#movies">Movies</a><a href="#watchlist">Watchlist</a>
+    </nav>
+    <div class="row account">
+      <a class="round" href="#search" aria-label="Search movies"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg></a>
+      <button data-auth="in">Sign in</button>
+      <button class="btn primary" data-auth="up">Sign up</button>
+    </div>
+  </header>
+  <main>
+    <section id="hero" aria-label="Featured movies">
+      <img id="backdrop" alt="" fetchpriority="high">
+      <div id="feature" aria-live="polite"></div>
+      <div id="slides" class="row" aria-label="Select featured movie"></div>
+      <noscript>Enable JavaScript to browse the movie catalog.</noscript>
+    </section>
+    <section id="catalog" aria-label="Movie catalog">
+      <div id="filters" hidden>
+        <div class="row section-head">
+          <h2 id="heading"></h2>
+          <select id="genre" aria-label="Filter by genre"><option value="">All genres</option></select>
+        </div>
+        <input id="query" type="search" placeholder="Search by movie title" aria-label="Movie title" autocomplete="off">
+      </div>
+      <div id="results"></div>
+    </section>
+  </main>
+  <footer class="row"><span>© Framebay</span><span>Your watchlist stays in this browser.</span></footer>
+  <dialog id="details" aria-labelledby="movie-title">
+    <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#cross"/></svg></button>
+    <div class="detail"></div>
+  </dialog>
+  <dialog id="account" aria-labelledby="account-title">
+    <button class="round close" aria-label="Close"><svg aria-hidden="true"><use href="#cross"/></svg></button>
+    <h2 id="account-title"></h2>
+    <p>Framebay is in preview. Use the demo profile only.</p>
+    <form method="dialog" autocomplete="off">
+      <div class="row profile">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 7 0 0 1 16 0"/></svg>
+        Guest viewer
+      </div>
+      <label>Personal sign-up code
+        <input id="code" placeholder="Enter your invitation code" maxlength="64" pattern=".*\S.*">
+      </label>
+      <button class="btn primary"></button>
+    </form>
+    <p class="switch"></p>
+  </dialog>
+  <script>
+    const movies = [
+      { id: 'the-batman', poster: 253599997, backdrop: 201892308, title: 'The Batman',
+        year: 2022, time: '2h 56m', genres: 'Crime, Mystery', rating: '7.8', age: 'PG-13',
+        story: 'A trail of riddles left at crime scenes leads Batman from Gotham’s criminal underworld to the secrets of his own family.' },
+      { id: 'interstellar', poster: 449990, title: 'Interstellar',
+        year: 2014, time: '2h 49m', genres: 'Sci-Fi, Drama', rating: '8.7', age: 'PG-13',
+        story: 'As crops fail on Earth, a former pilot leaves his children behind to search for a new home beyond a wormhole near Saturn.' },
+      { id: 'sinners-2025', poster: 320977032, title: 'Sinners',
+        year: 2025, time: '2h 17m', genres: 'Horror, Drama', rating: '7.5', age: 'R',
+        story: 'Twin brothers return to Mississippi to open a juke joint. On opening night the music draws a crowd, including strangers waiting for an invitation.' },
+      { id: 'the-wild-robot', poster: 317457812, backdrop: 321480852, title: 'The Wild Robot',
+        year: 2024, time: '1h 42m', genres: 'Animation, Adventure', rating: '8.2', age: 'PG',
+        story: 'Stranded on a remote island, a robot learns to speak the language of its animals and raises a gosling in time for the autumn migration.' },
+      { id: 'oppenheimer', poster: 305252655, title: 'Oppenheimer',
+        year: 2023, time: '3h 00m', genres: 'Drama, History', rating: '8.3', age: 'R',
+        story: 'Years after leading the team at Los Alamos, physicist J. Robert Oppenheimer faces a closed hearing that puts his life and work on trial.' },
+      { id: 'blade-runner-2049', poster: 24702418, backdrop: 20320762, title: 'Blade Runner 2049',
+        year: 2017, time: '2h 44m', genres: 'Sci-Fi, Mystery', rating: '8.0', age: 'R',
+        story: 'A discovery beneath a dead tree sends Officer K across a fractured California in search of a blade runner who vanished thirty years ago.' },
+      { id: 'anora', poster: 323065528, title: 'Anora',
+        year: 2024, time: '2h 19m', genres: 'Drama, Comedy', rating: '7.5', age: 'R',
+        story: 'A whirlwind romance takes Ani from Brooklyn to a Las Vegas wedding chapel. Then her new husband’s family hears the news.' },
+      { id: 'superman-legacy', poster: 331088181, title: 'Superman',
+        year: 2025, time: '2h 09m', genres: 'Action, Sci-Fi', rating: '7.0', age: 'PG-13',
+        story: 'A rescue across international borders turns public opinion against Superman, giving Lex Luthor the opening he has been waiting for.' },
+      { id: 'whiplash', poster: 268498981, title: 'Whiplash',
+        year: 2014, time: '1h 46m', genres: 'Drama, Music', rating: '8.5', age: 'R',
+        story: 'A young jazz drummer wins a spot in his conservatory’s best ensemble, where the bandleader pushes him to dangerous extremes.' },
+      { id: 'arrival-2016', poster: 302218887, title: 'Arrival',
+        year: 2016, time: '1h 56m', genres: 'Sci-Fi, Drama', rating: '7.9', age: 'PG-13',
+        story: 'Twelve spacecraft appear around the globe. A linguist races to understand the visitors before a mistranslation leads to war.' },
+      { id: 'conclave', poster: 322412633, title: 'Conclave',
+        year: 2024, time: '2h 00m', genres: 'Thriller, Drama', rating: '7.4', age: 'PG',
+        story: 'Behind the locked doors of the Vatican, a cardinal tasked with overseeing the election of a new pope uncovers secrets about the candidates.' },
+      { id: 'dune-part-two-2023', poster: 312362420, backdrop: 310569186, title: 'Dune: Part Two',
+        year: 2024, time: '2h 46m', genres: 'Sci-Fi, Adventure', rating: '8.5', age: 'PG-13',
+        story: 'Paul Atreides joins Chani and the Fremen on a quest for revenge against the conspirators who destroyed his family.' },
+      { id: 'flow-2024', poster: 326396708, title: 'Flow',
+        year: 2024, time: '1h 25m', genres: 'Animation, Adventure', rating: '7.9', age: 'PG',
+        story: 'When a flood swallows its home, a solitary cat climbs aboard a sailboat and reluctantly learns to live with a curious crew of animals.' },
+      { id: 'inception', poster: 302449148, title: 'Inception',
+        year: 2010, time: '2h 28m', genres: 'Sci-Fi, Action', rating: '8.8', age: 'PG-13',
+        story: 'A thief who steals secrets from dreams has one chance to return home. His team must plant an idea deep inside a sleeping man’s mind.' },
+      { id: 'everything-everywhere-all-at-once', poster: 348674250, title: 'Everything Everywhere All at Once',
+        year: 2022, time: '2h 19m', genres: 'Comedy, Sci-Fi', rating: '7.8', age: 'R',
+        story: 'During a tax audit, a laundromat owner discovers she can borrow skills from other versions of herself across the multiverse.' },
+      { id: 'aftersun', poster: 307271307, title: 'Aftersun',
+        year: 2022, time: '1h 42m', genres: 'Drama', rating: '7.6', age: 'R',
+        story: 'Home videos bring Sophie back to a summer holiday in Turkey, where she tries to see the young father she knew through adult eyes.' }
+    ];
+    const $ = selector => document.querySelector(selector);
+    const featured = ['dune-part-two-2023', 'blade-runner-2049', 'the-wild-robot', 'the-batman'];
+    const movieById = id => movies.find(movie => movie.id === id);
+    const icon = name => `<svg aria-hidden="true"><use href="#${name}"/></svg>`;
+    const imageURL = (movie, kind, size) =>
+      `https://images.justwatch.com/${kind}/${movie[kind]}/s${size}/${movie.id}.webp`;
+    const results = $('#results');
+    const genre = $('#genre');
+    const query = $('#query');
+    const account = $('#account');
+    const details = $('#details');
+    const code = $('#code');
+    const saved = new Set();
+    try {
+      for (const id of JSON.parse(localStorage.getItem('watchlist') || '[]')) {
+        if (movieById(id)) saved.add(id);
+      }
+    } catch { /* The list still works in memory when storage is disabled. */ }
+
+    // Only the static movie catalog supplies markup. Search text stays in the input.
+    function saveButton(movie) {
+      return `<button class="round save" data-save="${movie.id}" aria-pressed="${saved.has(movie.id)}"
+                aria-label="Watchlist · ${movie.title}" title="Watchlist">${icon('bookmark')}</button>`;
+    }
+
+    function toggleSaved(id) {
+      if (saved.has(id)) saved.delete(id);
+      else saved.add(id);
+      try { localStorage.setItem('watchlist', JSON.stringify([...saved])); } catch {}
+      document.querySelectorAll(`[data-save="${id}"]`).forEach(button => {
+        button.setAttribute('aria-pressed', saved.has(id));
+      });
+      if (location.hash === '#watchlist') renderResults();
+    }
+
+    function poster(movie) {
+      return `<span class="poster" aria-hidden="true">${movie.title}
+        <img loading="lazy" src="${imageURL(movie, 'poster', 332)}" alt=""></span>`;
+    }
+    const dot = '<span class="dot"></span>';
+    const score = movie => `<span class="rating row">${icon('star')}${movie.rating}</span>`;
+    function summary(movie, hero = false) {
+      return `<div class="meta row">${score(movie)}${dot}${movie.year}${dot}${movie.time}${dot}
+                ${movie.genres}<span class="badge">${movie.age}</span></div>
+        <p class="synopsis">${movie.story}</p>
+        <div class="row actions">
+          <button class="btn primary" data-auth="in">${icon('play')}Watch now</button>
+          ${hero ? `<button class="btn secondary" data-info="${movie.id}">${icon('info')}More info</button>` : ''}
+          ${saveButton(movie)}
+        </div>`;
+    }
+    function showMovie(movie) {
+      $('.detail').innerHTML = `${poster(movie)}<div><h2 id="movie-title">${movie.title}</h2>${summary(movie)}</div>`;
+      details.showModal();
+    }
+
+    const duneTitle = `<h1 class="dune" aria-label="Dune: Part Two">
+      <svg viewBox="0 0 412 60" aria-hidden="true">
+        <path d="M1 3h31a27 27 0 0 1 0 54H1M119 2v28a27 27 0 0 0 54 0V2M238 58V30a27 27 0 0 1 54 0v28M353 30h58"/>
+        <circle cx="382" cy="12" r="3" fill="currentColor" stroke="none"/>
+      </svg><small>PART TWO</small></h1>`;
+    function featureMovie(id) {
+      const movie = movieById(id);
+      $('#backdrop').hidden = false;
+      $('#backdrop').src = imageURL(movie, 'backdrop', 1440);
+      $('#feature').innerHTML = (id === featured[0] ? duneTitle : `<h1>${movie.title}</h1>`) + summary(movie, true);
+      for (const slide of $('#slides').children) {
+        if (slide.dataset.slide === id) slide.setAttribute('aria-current', 'true');
+        else slide.removeAttribute('aria-current');
+      }
+    }
+    $('#slides').innerHTML = featured.map((id, i) =>
+      `<button data-slide="${id}" aria-label="Feature ${movieById(id).title}">
+        ${i + 1}<img src="${imageURL(movieById(id), 'backdrop', 640)}" alt=""></button>`).join('');
+    document.addEventListener('error', event => {
+      if (event.target instanceof HTMLImageElement) event.target.hidden = true;
+    }, true);
+    featureMovie(featured[0]);
+
+    function card(movie) {
+      return `<article class="card">
+        <button data-info="${movie.id}">${poster(movie)}
+          <strong>${movie.title}</strong>
+          <small class="row">${movie.year}${dot}<span class="genre">${movie.genres.split(',')[0]}</span>${score(movie)}</small>
+        </button>${saveButton(movie)}
+      </article>`;
+    }
+    function shelf(title, list) {
+      return `<section class="shelf">
+        <div class="row section-head"><h2>${title}</h2>
+          <div class="row arrows">
+            <button class="round prev" aria-label="Previous movies in ${title}">${icon('arrow')}</button>
+            <button class="round next" aria-label="Next movies in ${title}">${icon('arrow')}</button>
+          </div>
+        </div>
+        <div class="grid rail">${list.map(card).join('')}</div>
+      </section>`;
+    }
+    function setupShelf(section) {
+      const rail = section.querySelector('.rail');
+      const prev = section.querySelector('.prev');
+      const next = section.querySelector('.next');
+      function update() {
+        prev.disabled = rail.scrollLeft <= 1;
+        next.disabled = rail.scrollLeft + rail.clientWidth >= rail.scrollWidth - 1;
+      }
+      function scroll(direction) {
+        rail.scrollBy({ left: direction * rail.clientWidth, behavior:
+          matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+      }
+      prev.onclick = () => scroll(-1);
+      next.onclick = () => scroll(1);
+      rail.onscroll = update;
+      new ResizeObserver(update).observe(rail);
+      update();
+    }
+
+    const pages = { '#movies': 'Movies', '#watchlist': 'Watchlist', '#search': 'Search' };
+    const genres = new Set(movies.flatMap(movie => movie.genres.split(', ')));
+    for (const name of [...genres].sort()) genre.add(new Option(name, name));
+    function renderResults() {
+      const watchlist = location.hash === '#watchlist';
+      const list = movies.filter(movie =>
+        (!watchlist || saved.has(movie.id)) &&
+        (!genre.value || movie.genres.split(', ').includes(genre.value)) &&
+        movie.title.toLowerCase().includes(query.value.trim().toLowerCase()));
+      results.innerHTML = list.length ? `<div class="grid">${list.map(card).join('')}</div>` :
+        `<p class="empty">${watchlist && !saved.size ? 'Use the bookmark button on a movie to save it here.' : 'No movies match your filters.'}</p>`;
+    }
+    function navigate() {
+      const page = pages[location.hash];
+      const current = page ? location.hash : '#home';
+      for (const link of document.querySelectorAll('header a')) {
+        if (link.hash === current) link.setAttribute('aria-current', 'page');
+        else link.removeAttribute('aria-current');
+      }
+      $('#hero').hidden = !!page;
+      $('#catalog').classList.toggle('browse', !!page);
+      $('#filters').hidden = !page;
+      if (page) {
+        $('#heading').textContent = page;
+        genre.value = query.value = '';
+        query.hidden = current !== '#search';
+        renderResults();
+        if (!query.hidden) query.focus();
+      } else {
+        results.innerHTML = shelf('Trending now', movies.slice(0, 8)) + shelf('Critics’ picks', movies.slice(8));
+        document.querySelectorAll('.shelf').forEach(setupShelf);
+      }
+      window.scrollTo(0, 0);
+    }
+    genre.onchange = query.oninput = renderResults;
+    window.addEventListener('hashchange', navigate);
+    navigate();
+
+    function showAccount(mode) {
+      const signup = mode === 'up';
+      const title = signup ? 'Sign up' : 'Sign in';
+      $('#account-title').textContent = $('#account form button').textContent = title;
+      code.value = '';
+      code.disabled = $('#account label').hidden = !signup;
+      code.required = signup;
+      $('.switch').innerHTML = signup ?
+        'Already a member? <button class="link" data-auth="in">Sign in</button>' :
+        'Have an invitation? <button class="link" data-auth="up">Sign up</button>';
+      if (!account.open) account.showModal();
+      (signup ? code : $('#account form button')).focus();
+    }
+    $('#account form').onsubmit = event => {
+      event.preventDefault();
+      code.value = '';
+      alert(code.required ? 'Provided code is invalid.' : 'Something went wrong.');
+    };
+    account.onclose = () => { code.value = ''; };
+    document.addEventListener('click', event => {
+      const button = event.target.closest('button');
+      if (!button) return;
+      const { auth, info, save, slide } = button.dataset;
+      if (auth) showAccount(auth);
+      if (info) showMovie(movieById(info));
+      if (save) toggleSaved(save);
+      if (slide) featureMovie(slide);
+      if (button.classList.contains('close')) button.closest('dialog').close();
+    });
+  </script>
+</body>
 </html>

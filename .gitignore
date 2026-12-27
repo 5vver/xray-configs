@@ -10,4 +10,8 @@ private/
 *.pfx
 id_ed25519*
 id_rsa*
+
+# Local backups, logs and desktop metadata
+/.git-root-backup/
+*.log
 .DS_Store

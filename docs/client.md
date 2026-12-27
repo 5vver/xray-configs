@@ -38,7 +38,7 @@ Set your browser's SOCKS5 proxy to `127.0.0.1`, port `1080`. Enable DNS through 
 
 ## 5.2 Check the result
 
-1. **Disconnect.** Open the entry domain over HTTPS. Expect **Welcome**. Find a working `.ru` site and a reachable Russian IP listed in `geoip:ru` for step 3.
+1. **Disconnect.** Open the entry domain over HTTPS. Expect the movie catalog with the site name from [step 3.2](entry.md#32-install-the-website). Find a working `.ru` site and a reachable Russian IP listed in `geoip:ru` for step 3.
 2. **Connect.** Open an IP lookup site. Expect the exit's outbound public IP.
 3. Try the same site and IP from step 1 through the proxy. Neither should return content. Use the same protocol and port as before.
 4. Copy the client profile and change only its UUID to a new, unregistered one. The IP lookup through this profile must fail. Nginx can close an invalid VLESS request without showing the page.

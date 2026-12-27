@@ -17,10 +17,23 @@ sudo apt install -y nginx
 
 ## 3.2 Install the website
 
+The [movie catalog](../templates/index.html) is a single HTML file with built-in CSS and JavaScript. Posters and backdrops load from JustWatch. The demo dialogs do not create accounts or send codes. Only the watchlist is saved locally.
+
+The page uses the entry domain as its name. For a different display domain, set `SITE_DOMAIN` to that hostname first. Without either value the HTML keeps its default name, **Framebay**. Nginx and the certificate still need `DOMAIN` from step 3.1.
+
 ```sh
-# Copy the page and fill in the domain.
-sudo install -d -m 755 /var/www/acme /var/www/site
-sudo install -m 644 ~/templates/index.html /var/www/site/index.html
+# Render a copy. Stop if the hostname check or installation fails.
+SITE_NAME=${SITE_DOMAIN:-${DOMAIN:-Framebay}}
+case "$SITE_NAME" in
+  *[!A-Za-z0-9.-]*) echo "Expected a bare hostname" >&2; false ;;
+  *) page=$(mktemp) &&
+     sed "s/Framebay/$SITE_NAME/g" ~/templates/index.html > "$page" &&
+     sudo install -D -m 644 "$page" /var/www/site/index.html &&
+     rm -- "$page" ;;
+esac
+
+# Configure Nginx with the entry domain.
+sudo install -d -m 755 /var/www/acme
 sed "s/REPLACE_WITH_ENTRY_DOMAIN/${DOMAIN:?}/g" ~/templates/nginx.conf > ~/site.conf
 
 # Replace the default Ubuntu site.
@@ -29,8 +42,8 @@ sudo unlink /etc/nginx/sites-enabled/default
 sudo ln -s /etc/nginx/sites-available/site.conf /etc/nginx/sites-enabled/site.conf
 sudo nginx -t && sudo systemctl enable --now nginx && sudo systemctl reload nginx
 
-# Expect HTML containing Welcome.
-curl -fsS -H "Host: $DOMAIN" http://127.0.0.1:8080/
+# Expect a title containing the selected name.
+curl -fsS -H "Host: $DOMAIN" http://127.0.0.1:8080/ | grep -F "<title>$SITE_NAME — Movies</title>"
 ```
 
 ## 3.3 Get a certificate and create the client UUID
