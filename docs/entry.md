@@ -19,15 +19,19 @@ sudo apt install -y nginx
 
 The [movie catalog](../templates/index.html) is a single HTML file with built-in CSS and JavaScript. Posters and backdrops load from JustWatch. The demo dialogs do not create accounts or send codes. Only the watchlist is saved locally.
 
-The page uses the entry domain as its name. For a different display domain, set `SITE_DOMAIN` to that hostname first. Without either value the HTML keeps its default name, **Framebay**. Nginx and the certificate still need `DOMAIN` from step 3.1.
+For custom colors, copy `~/templates/index.html` to `~/site-theme.html` on the entry server. Edit the palette at the top of `:root` in that copy, then set `SITE_TEMPLATE="$HOME/site-theme.html"` before running the commands below. Leave it unset for the default dark charcoal and orange theme.
+
+The page uses just the domain name without its suffix. For example, `example.ru`, `example.com` and `www.example.co.uk` all display **example**. The command drops a leading `www.` and takes the first remaining label. For another subdomain such as `watch.example.com`, set `SITE_DOMAIN=example.com` first. With no domain, the page keeps **Framebay**. Keep the full entry hostname in `DOMAIN` for Nginx and TLS.
 
 ```sh
 # Render a copy. Stop if the hostname check or installation fails.
-SITE_NAME=${SITE_DOMAIN:-${DOMAIN:-Framebay}}
-case "$SITE_NAME" in
-  *[!A-Za-z0-9.-]*) echo "Expected a bare hostname" >&2; false ;;
+SITE_HOST=${SITE_DOMAIN:-${DOMAIN:-Framebay}}
+SITE_NAME=${SITE_HOST#[Ww][Ww][Ww].}
+SITE_NAME=${SITE_NAME%%.*}
+case "$SITE_HOST" in
+  .*|*..*|*[!A-Za-z0-9.-]*|[Ww][Ww][Ww].) echo "Expected a bare hostname" >&2; false ;;
   *) page=$(mktemp) &&
-     sed "s/Framebay/$SITE_NAME/g" ~/templates/index.html > "$page" &&
+     sed "s/Framebay/$SITE_NAME/g" "${SITE_TEMPLATE:-$HOME/templates/index.html}" > "$page" &&
      sudo install -D -m 644 "$page" /var/www/site/index.html &&
      rm -- "$page" ;;
 esac
@@ -42,8 +46,9 @@ sudo unlink /etc/nginx/sites-enabled/default
 sudo ln -s /etc/nginx/sites-available/site.conf /etc/nginx/sites-enabled/site.conf
 sudo nginx -t && sudo systemctl enable --now nginx && sudo systemctl reload nginx
 
-# Expect a title containing the selected name.
-curl -fsS -H "Host: $DOMAIN" http://127.0.0.1:8080/ | grep -F "<title>$SITE_NAME — Movies</title>"
+# Check the exact label in the header and compare all served HTML with the rendered template.
+grep -F "<span>$SITE_NAME</span>" /var/www/site/index.html &&
+curl -fsS -H "Host: $DOMAIN" http://127.0.0.1:8080/ | cmp - /var/www/site/index.html
 ```
 
 ## 3.3 Get a certificate and create the client UUID

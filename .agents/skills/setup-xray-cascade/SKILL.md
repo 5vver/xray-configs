@@ -10,6 +10,7 @@ Follow the [xray-configs guide](https://github.com/5vver/xray-configs#readme). U
 ## Ask only for missing details
 
 - Which nodes should I configure? Get the entry domain and outbound IP, plus the exit domain, port and outbound IP. If the user manages the exit, ask them to confirm the settings in `docs/exit.md`. Leave it untouched.
+- When creating or restyling the entry website, ask once if the palette is unknown. “What colors would you like for the site? For example, dark blue with cyan accents, charcoal with orange, or a light theme. You can also give me a favorite color or a hex code.” Accept free-form preferences. Keep the existing palette for unrelated updates. Skip this question for exit-only work.
 - Before connecting, ask for temporary SSH credentials for each managed host. Get its IP, current port, username and either a temporary key loaded in the user's SSH agent or a password entered at a secure prompt.
 - For each fresh host, ask for a non-root username and SSH login method. Offer password only or key only. For keys, ask for the public key. Ask whether to use a specific port or pick a free one at random from 20000 to 32000.
 - Ask who will generate any missing UUIDs. For existing IDs, request the authorized relay UUID and separate client UUID through private files or secure prompts. If asked to generate IDs, write them directly to private files. Keep secrets out of Git, chat, command arguments and logs.
@@ -26,9 +27,13 @@ On failure, use `docs/troubleshooting.md`. Restore access first. If permissions 
 
 ## Install the entry website
 
-In step 3.2 of `docs/entry.md`, use this checkout's `templates/index.html`. It is a standalone movie catalog with local demo dialogs. In the deployed copy, replace every occurrence of `Framebay` with the supplied site domain (normally the entry hostname). Use the bare hostname without a scheme, port or path. If no domain is supplied for the page, keep `Framebay`. The real entry domain is still required for Nginx and TLS.
+Generate a coordinated palette from the user's preference. A single color or mood is enough. Default to dark if no brightness is specified. If the user has no preference, keep the current palette or use the template's charcoal and orange for a new site.
 
-Install the rendered file at `/var/www/site/index.html`. Verify the page title through Nginx on 127.0.0.1:8080 with the entry Host header. Leave the repository template unchanged.
+In a deployment copy, set the first `:root` palette in `templates/index.html`. Choose a base and related surface, contrasting text and muted text, then a matching accent, button, hover, button text and rating color. For dark blue, try navy backgrounds, cool white text and a cyan accent. Match `color-scheme` to the theme. Use CSS color values only. Check normal text and both button states for at least 4.5:1 contrast, then preview the hero, navigation, movie cards and dialogs on desktop and mobile. Pass the themed copy as `SITE_TEMPLATE` in step 3.2 so the name substitution preserves the colors.
+
+In step 3.2 of `docs/entry.md`, render a copy of this checkout's `templates/index.html`. Replace every `Framebay` with the domain's name alone. Never include `.ru`, `.com`, `.co.uk` or any other domain suffix in a site label. For example, `example.ru`, `example.com` and `www.example.co.uk` all display `example`. For an entry on a subdomain, set `SITE_DOMAIN` to the base domain before rendering. Keep `Framebay` if no domain is supplied.
+
+Keep the full entry hostname for Nginx, TLS and the Host header. Install the rendered file at `/var/www/site/index.html` and verify the short label in the title, header, footer and account dialog through Nginx on 127.0.0.1:8080 and public HTTPS. Leave the repository template unchanged.
 
 ## Test from the client
 
